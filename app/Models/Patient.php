@@ -1,0 +1,83 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
+use App\Models\Immunize;
+use App\Models\Spouse;
+use App\Models\PatientVaccine;
+use Carbon\Carbon;
+
+class Patient extends Model
+{
+    use HasFactory;
+
+    protected $primaryKey = 'pID'; 
+    public $incrementing = false; 
+    protected $keyType = 'string'; 
+
+    protected $fillable = [
+        'firstname',
+        'middlename',
+        'lastname',
+        'suffix',
+        'sex',
+        'birthdate',
+        'age',
+        'placeofbirth',
+        'civilstatus',
+        'contactNumber',
+        'address',
+        'educational_attainment',
+        'employment_status',
+        'occupation',
+        'PHIC_membership',
+        'Family_Position'
+    ];
+
+    protected static function boot()
+    {   
+        parent::boot();
+    
+        // Automatically set a customized shortened UUID when creating a new record
+        static::creating(function ($model) {
+            if (empty($model->pID)) {
+                $uuid = Str::uuid()->toString();
+                $model->pID = 'PX-' . substr($uuid, 0, 8); // first 8 characters
+            }
+        });
+    }
+
+    public function getAgeAttribute()
+    {
+        return Carbon::parse($this->birthdate)->age;
+    }
+
+    public function spouse()
+    {
+        return $this->hasOne(Spouse::class, 'pID', 'pID');
+    }
+
+    public function immunizations() {
+        return $this->belongsToMany(Immunize::class, 'patient_vaccines', 'pID', 'vacID')
+                    ->withPivot('dateGiven', 'given')
+                    ->withTimestamps();
+    }
+
+    public function prenatalVisits()
+    {
+        return $this->hasMany(PrenatalRecord::class, 'pID');
+    }
+
+    public function healthSurveys()
+    {
+        return $this->hasMany(HealthSurvey::class, 'pID', 'pID');
+    }
+   
+    public function patientHistory()
+    {
+        return $this->hasOne(PatientRecord::class, 'pID');
+    }
+}

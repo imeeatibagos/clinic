@@ -1,0 +1,186 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Support\Facades\Validator;
+use SimpleSoftwareIO\QrCode\Facades\QrCode;
+use Illuminate\Http\Request;
+use App\Models\Patient;
+use Carbon\Carbon;
+
+
+class PatientController extends Controller
+{
+
+    public function index()
+    {
+        // Fetch all patients from the database
+        $patients = Patient::all();
+
+        // Return the patients as a JSON response
+        return response()->json($patients);
+    }
+
+
+
+    // add og validation for duplicate patient
+    public function store(Request $request)
+{
+    // Validate the request
+    $validatedData = $request->validate([
+        'firstname' => 'required|string|max:50',
+        'middlename' => 'nullable|string|max:50',
+        'lastname' => 'required|string|max:50',
+        'suffix' => 'nullable|string|max:10',
+        'sex' => 'required|in:male,female',
+        'birthdate' => 'required|date',
+        'age' => 'nullable|integer', // Make "age" nullable since it will be calculated
+        'placeofbirth' => 'required|string|max:100',
+        'civilstatus' => 'required|in:Single,Married,Divorced',
+        'contactNumber' => 'required|string|max:20',
+        'address' => 'required|string|max:255',
+        'educational_attainment' => 'required|string|max:100',
+        'employment_status' => 'required|string|max:50',
+        'occupation' => 'required|string|max:50',
+        'PHIC_membership' => 'required|in:NHTS,LGU,4Ps',
+        'Family_Position' => 'required|in:Father,Mother,Son,Daughter,Others',
+    ]);
+
+    // Calculate age based on birthdate if not provided
+    if (empty($validatedData['age'])) {
+        $birthdate = Carbon::parse($validatedData['birthdate']);
+        $validatedData['age'] = $birthdate->age;
+    }
+
+    // Create the patient
+    $patient = Patient::create($validatedData);
+
+    // Return the response
+    return response()->json([
+        'message' => 'Patient added successfully!',
+        'pID' => $patient->pID,
+        'patient' => $patient
+    ], 201);
+}
+    public function show($pID)
+    {
+        // Retrieve the patient with the provided ID and eager load the spouse relationship
+        $patient = Patient::with('spouse')->find($pID);
+    
+        // Check if the patient exists
+        if (!$patient) {
+            return response()->json(['message' => 'Patient not found in the database'], 404);
+        }
+    
+        // Return the patient details along with spouse details
+        return response()->json($patient);
+    }
+    
+    public function generateQRCode($pID)
+    {
+
+        $patient = Patient::where('pID', $pID)->first();
+        if (!$patient) {
+            return response()->json(['message' => 'Patient not found'], 404);
+        }
+
+        // convert qrcode patient selected details
+        $patientDetails = json_encode([
+            'Patient ID' => $patient->pID,
+            'Name' => "{$patient->firstname} {$patient->middlename} {$patient->lastname} {$patient->suffix}",
+            'Birthdate' => $patient->birthdate,
+            
+        ]);
+
+        // generate the QR code with the patient details
+        $qrCode = \QrCode::format('png')->size(150) ->style('dot')
+        ->eye('circle')
+        ->margin(1)->generate($patientDetails);
+
+        // QR code as an image
+        return response($qrCode)->header('Content-Type', 'image/png');
+    }
+
+
+    // for dashboard patient count
+    public function getPatientCount()
+    {
+        $count = Patient::count();
+        return response()->json(['count' => $count]);
+    }
+
+    //add og validation for duplicated update patient
+    public function update(Request $request, $pID)
+    {
+        // Validate the incoming data
+        $validator = Validator::make($request->all(), [
+            'firstname' => 'required|string|max:255',
+            'middlename' => 'nullable|string|max:255',
+            'lastname' => 'required|string|max:255',
+            'suffix' => 'nullable|string|max:10',
+            'sex' => 'required|in:male,female',
+            'birthdate' => 'required|date',
+            'placeofbirth' => 'required|string|max:255',
+            'civilstatus' => 'required|string|max:50',
+            'contactNumber' => 'required|string|max:15',
+            'address' => 'required|string|max:255',
+            'educational_attainment' => 'nullable|string|max:255',
+            'employment_status' => 'nullable|string|max:50',
+            'occupation' => 'nullable|string|max:100',
+            'PHIC_membership' => 'nullable|string|max:100',
+            'Family_Position' => 'nullable|string|max:50',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()], 400);
+        }
+
+        // Find the patient by ID
+        $patient = Patient::find($pID);
+        if (!$patient) {
+            return response()->json(['message' => 'Patient not found'], 404);
+        }
+
+        // Update the patient
+        $patient->update($request->all());
+
+        // Return the updated patient data
+        return response()->json(['message' => 'Patient updated successfully', 'data' => $patient], 200);
+    }
+
+    // Delete patient
+    public function destroy($pID)
+    {
+        // Find the patient by ID
+        $patient = Patient::find($pID);
+        if (!$patient) {
+            return response()->json(['message' => 'Patient not found'], 404);
+        }
+
+        // Delete the patient
+        $patient->delete();
+
+        return response()->json(['message' => 'Patient deleted successfully'], 200);
+    }
+
+
+    public function search(Request $request)
+    {
+        // Get the search query from the request
+        $query = $request->input('query');
+
+        // Validate that the query is not empty
+        if (!$query) {
+            return response()->json(['message' => 'Query is required'], 400);
+        }
+
+        // Search for patients by name or ID
+        $patients = Patient::where('pID', 'LIKE', "%{$query}%")
+            ->orWhere('firstname', 'LIKE', "%{$query}%")
+            ->orWhere('lastname', 'LIKE', "%{$query}%")
+            ->get();
+
+        // Return the results
+        return response()->json($patients);
+    }
+}
