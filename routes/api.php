@@ -24,7 +24,7 @@ use App\Http\Controllers\PatientHistoryController;
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/login', [AuthController::class, 'login'])->name('login');
 Route::post('register', [AuthController::class, 'register']);
 Route::middleware('auth:sanctum')->post('/logout', [AuthController::class, 'logout']); 
 
@@ -86,6 +86,13 @@ Route::middleware('auth:sanctum')->controller(PatientController::class)->group(f
 
     // Delete a patient record
     Route::delete('/patient-history/{id}', [PatientHistoryController::class, 'destroy']);
+
+
+    Route::get('/patients/prenatal', [PrenatalController::class, 'getallPrenatal']); // Get all prenatal visits
+    Route::get('/patients/prenatal/view/{id}', [PrenatalController::class, 'show']); // Get a specific prenatal visit
+    Route::post('/patients/prenatal/add-record', [PrenatalController::class, 'store']); // Create a new prenatal visit
+    Route::put('/patients/prenatal/{id}', [PrenatalController::class, 'update']); // Update a specific prenatal visit
+    Route::delete('/patients/prenatal/{id}', [PrenatalController::class, 'destroy']); // Delete a specific prenatal visit
 
 
 });
