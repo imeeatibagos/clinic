@@ -28,7 +28,7 @@ class AuthController extends Controller
         return response()->json(['error' => 'Unauthorized'], 401);
     }
 
-    // Create a new Sanctum token with an expiration time (e.g., 7 days)
+    // 7days expiration (sample only)
     $token = $request->user()->createToken('auth-token', ['*'], now()->addDays(7))->plainTextToken;
 
     return response()->json([
@@ -45,7 +45,7 @@ class AuthController extends Controller
             'lastname' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users,email',
             'birthdate' => 'required|date',
-            'password' => 'required|string|min:6|confirmed', // Ensure password confirmation is done
+            'password' => 'required|string|min:6|confirmed',
         ]);
 
         if ($validator->fails()) {
