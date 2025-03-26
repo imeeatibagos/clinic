@@ -58,17 +58,41 @@ class PrenatalController extends Controller
     }
 
     // Display the specified prenatal visit
-    public function show($id)
-    {
-        $prenatalVisit = PrenatalRecord::with('patient')->find($id);
-
-        if (!$prenatalVisit) {
-            return response()->json(['message' => 'Prenatal visit not found'], 404);
+    public function show($pID) {
+        // Eager load relationships if needed
+        $record = PrenatalRecord::with(['patient'])
+                   ->where('pID', $pID)
+                   ->first(); // Change to first() instead of get()
+    
+        if (!$record) {
+            return response()->json(['message' => 'No prenatal record found'], 404);
         }
-
-        return response()->json($prenatalVisit);
+    
+        // Structure response like immunization
+        return response()->json([
+            'pID' => $record->pID,
+            'visitDate' => $record->visit_date,
+            'weight' => $record->weight,
+            'height' => $record->height,
+            'gestationAge' => $record->age_of_gestation,
+            'bloodPressure' => $record->blood_pressure,
+            'nutritionalStatus' => $record->nutritional_status,
+            'birthPlan' => $record->birth_plan,
+            'dentalExam' => $record->dental_examination,
+            'labTestsDate' => $record->laboratory_tests_date,
+            'hemoglobinCount' => $record->hemoglobin_count,
+            'urinalysis' => $record->urinalysis,
+            'cbc' => $record->complete_blood_count,
+            'stiSyndromic' => $record->sti_syndromic_approach,
+            'stoolExam' => $record->stool_examination,
+            'aceticAcidWash' => $record->acetic_acid_wash,
+            'tetanusVaccineDate' => $record->tetanus_vaccine_date,
+            'treatments' => $record->treatments,
+            'dateReturned' => $record->date_returned,
+            'healthProvider' => $record->health_service_provider,
+            'remarks' => $record->remarks,
+        ]);
     }
-
    
     // Update the specified prenatal visit
     public function update(Request $request, $id)
