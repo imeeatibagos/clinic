@@ -89,7 +89,7 @@ Route::middleware('auth:sanctum')->controller(PatientController::class)->group(f
 
 
     Route::get('/patients/prenatal', [PrenatalController::class, 'getallPrenatal']); // Get all prenatal visits
-    Route::get('/patients/prenatal/view/{id}', [PrenatalController::class, 'show']); // Get a specific prenatal visit
+    Route::get('/patients/prenatal/view/{pID}', [PrenatalController::class, 'show']); // Get a specific prenatal visit
     Route::post('/patients/prenatal/add-record', [PrenatalController::class, 'store']); // Create a new prenatal visit
     Route::put('/patients/prenatal/{id}', [PrenatalController::class, 'update']); // Update a specific prenatal visit
     Route::delete('/patients/prenatal/{id}', [PrenatalController::class, 'destroy']); // Delete a specific prenatal visit
