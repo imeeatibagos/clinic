@@ -68,7 +68,7 @@ class PrenatalController extends Controller
             return response()->json(['message' => 'No prenatal record found'], 404);
         }
     
-        // Structure response like immunization
+        
         return response()->json([
             'pID' => $record->pID,
             'visitDate' => $record->visit_date,
