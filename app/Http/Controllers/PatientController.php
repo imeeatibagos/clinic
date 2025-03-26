@@ -6,6 +6,10 @@ use Illuminate\Support\Facades\Validator;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
 use Illuminate\Http\Request;
 use App\Models\Patient;
+use App\Models\PrenatalRecord;
+use App\Models\ImmunizationRecord;
+use App\Models\Spouse;
+use App\Models\HealthSurvey;
 use Carbon\Carbon;
 
 
@@ -78,29 +82,32 @@ class PatientController extends Controller
     
     public function generateQRCode($pID)
     {
-
         $patient = Patient::where('pID', $pID)->first();
         if (!$patient) {
             return response()->json(['message' => 'Patient not found'], 404);
         }
-
-        // convert qrcode patient selected details
-        $patientDetails = json_encode([
-            'Patient ID' => $patient->pID,
-            'Name' => "{$patient->firstname} {$patient->middlename} {$patient->lastname} {$patient->suffix}",
-            'Birthdate' => $patient->birthdate,
-            
-        ]);
-
-        // generate the QR code with the patient details
-        $qrCode = \QrCode::format('png')->size(150) ->style('dot')
-        ->eye('circle')
-        ->margin(1)->generate($patientDetails);
-
-        // QR code as an image
+    
+        // Get all services the patient has
+        $hasPrenatal = PrenatalRecord::where('pID', $pID)->exists();
+        $hasImmunization = ImmunizationRecord::where('pID', $pID)->exists();
+    
+        $qrData = [
+            'patient_id' => $patient->pID,
+            'name' => "{$patient->firstname} {$patient->lastname}",
+            'services' => [
+                'prenatal' => $hasPrenatal,
+                'immunization' => $hasImmunization
+                // Add other services as needed
+            ],
+            'last_updated' => now()->toDateTimeString()
+        ];
+    
+        $qrCode = QrCode::format('png')
+            ->size(150)
+            ->generate(json_encode($qrData));
+    
         return response($qrCode)->header('Content-Type', 'image/png');
     }
-
 
     // for dashboard patient count
     public function getPatientCount()
