@@ -25,7 +25,7 @@ class PrenatalRecord extends Model
     // Relationship with Patient
     public function patient()
     {
-        return $this->belongsTo(Patient::class, 'pID');
+        return $this->belongsTo(Patient::class, 'pID', 'pID');
     }
 
 }
