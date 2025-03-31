@@ -8,11 +8,30 @@ use App\Models\Patient;
 
 class ImmunizationRecordController extends Controller {
     
-    public function index() {
-        $records = ImmunizationRecord::with(['patient', 'vaccines'])->get();
 
-        return response()->json($records);
+    // add duplication validation
+    // add error validations and others security
+    public function index() 
+    {
+        try {
+            $records = ImmunizationRecord::with(['patient', 'vaccines'])->get();
+            
+            return response()->json([
+                'success' => true,
+                'data' => $records,
+                'count' => $records->count(),
+                'message' => 'Immunization records retrieved successfully'
+            ]);
+            
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to retrieve immunization records',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
+
 
     public function show($pID) {
         $record = ImmunizationRecord::with(['patient', 'vaccines'])->where('pID', $pID)->first();
@@ -21,10 +40,7 @@ class ImmunizationRecordController extends Controller {
             return response()->json(['message' => 'Immunization record not found'], 404);
         }
     
-        // ✅ Check if vaccines exist
-        if ($record->vaccines->isEmpty()) {
-            return response()->json(['message' => 'No vaccines assigned'], 404);
-        }
+       
     
         return response()->json([
             'pID' => $record->pID,
@@ -34,16 +50,28 @@ class ImmunizationRecordController extends Controller {
             'birthHeight' => $record->birthHeight,
             'doses' => $record->doses,
             'remarks' => $record->remarks,
-            'immunization' => $record->vaccines->map(function ($vaccine) {
-                return [
-                    'vacID' => $vaccine->vacID,
-                    'vacName' => $vaccine->vacName,
-                    'vacCategory' => $vaccine->vacCategory,
-                    'dateGiven' => $vaccine->pivot->dateGiven,
-                    'given' => $vaccine->pivot->given
-                ];
-            })
+
         ]);
+    }
+
+    public function count()
+    {
+        try {
+            $count = ImmunizationRecord::count();
+            
+            return response()->json([
+                'success' => true,
+                'count' => $count,
+                'message' => 'Total immunization records count retrieved successfully'
+            ]);
+            
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to get immunization records count',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
     
     public function store(Request $request) {
