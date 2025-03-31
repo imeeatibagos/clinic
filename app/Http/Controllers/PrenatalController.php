@@ -13,11 +13,36 @@ class PrenatalController extends Controller
     // Display a list of all prenatal visits
     public function getallPrenatal()
     {
-        $patients = Patient::with('prenatalVisits')->get();
-        return response()->json($patients);
+        try {
+            $records = PrenatalRecord::with(['patient'])
+                ->orderBy('visit_date', 'desc')
+                ->get();
+    
+            return response()->json([
+                'success' => true,
+                'data' => $records, // Ensure this is an array
+                'count' => $records->count(),
+                'message' => 'Prenatal records retrieved successfully'
+            ]);
+    
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to retrieve prenatal records',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
-
-   
+    public function count()
+    {
+        $count = PrenatalRecord::count();
+        
+        return response()->json([
+            'success' => true,
+            'total_prenatal_records' => $count,
+            'message' => 'Total prenatal records retrieved successfully'
+        ]);
+    }
 
     // Store a new prenatal visit
     public function store(Request $request)
