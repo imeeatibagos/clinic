@@ -7,6 +7,7 @@ use SimpleSoftwareIO\QrCode\Facades\QrCode;
 use Illuminate\Http\Request;
 use App\Models\Patient;
 use App\Models\PrenatalRecord;
+use App\Models\Immunize;
 use App\Models\ImmunizationRecord;
 use App\Models\Spouse;
 use App\Models\HealthSurvey;
@@ -28,6 +29,7 @@ class PatientController extends Controller
 
 
     // add og validation for duplicate patient
+    
     public function store(Request $request)
 {
     // Validate the request
@@ -38,7 +40,7 @@ class PatientController extends Controller
         'suffix' => 'nullable|string|max:10',
         'sex' => 'required|in:male,female',
         'birthdate' => 'required|date',
-        'age' => 'nullable|integer', // Make "age" nullable since it will be calculated
+        'age' => 'nullable|integer', 
         'placeofbirth' => 'required|string|max:100',
         'civilstatus' => 'required|in:Single,Married,Divorced',
         'contactNumber' => 'required|string|max:20',
