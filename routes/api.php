@@ -37,6 +37,7 @@ Route::middleware('auth:sanctum')->controller(PatientController::class)->group(f
     Route::put('/patients/update/{pID}', 'update');
     Route::delete('/patients/delete/{pID}', 'destroy');
     Route::get('/qrcode/{pID}', 'generateQRCode');
+   
 
     Route::prefix('patients/{pID}/spouse')->group(function () {
         // Route::get('/', [SpouseController::class, 'index']);
@@ -56,10 +57,12 @@ Route::middleware('auth:sanctum')->controller(PatientController::class)->group(f
     
     Route::prefix('immunization-records')->group(function () {
         Route::get('/', [ImmunizationRecordController::class, 'index']); // Get all records
+        Route::get('/count', [ImmunizationRecordController::class, 'count']);
         Route::get('/{pID}', [ImmunizationRecordController::class, 'show']); // Get by patient ID
         Route::post('/store', [ImmunizationRecordController::class, 'store']); // Create
         Route::put('/{id}', [ImmunizationRecordController::class, 'update']); // Update
         Route::delete('/{id}', [ImmunizationRecordController::class, 'destroy']); // Delete
+        //Route::get('/stats', [ImmunizationRecordController::class, 'stats']);
     });
     
 
@@ -79,7 +82,7 @@ Route::middleware('auth:sanctum')->controller(PatientController::class)->group(f
     Route::get('/patient-history/{id}', [PatientHistoryController::class, 'show']);
 
     // Create a new patient record
-    Route::post('/patient-history', [PatientHistoryController::class, 'store']);
+    Route::post('/patient-history', [PatientHistoryController::class, 'store'])->middleware('auth:sanctum');
 
     // Update a patient record
     Route::put('/patient-history/{id}', [PatientHistoryController::class, 'update']);
@@ -88,7 +91,8 @@ Route::middleware('auth:sanctum')->controller(PatientController::class)->group(f
     Route::delete('/patient-history/{id}', [PatientHistoryController::class, 'destroy']);
 
 
-    Route::get('/patients/prenatal', [PrenatalController::class, 'getallPrenatal']); // Get all prenatal visits
+    Route::get('/patients/prenatal/all', [PrenatalController::class, 'getallPrenatal']); // Get all prenatal visits
+    Route::get('/patients/prenatal/count', [PrenatalController::class, 'count']);
     Route::get('/patients/prenatal/view/{pID}', [PrenatalController::class, 'show']); // Get a specific prenatal visit
     Route::post('/patients/prenatal/add-record', [PrenatalController::class, 'store']); // Create a new prenatal visit
     Route::put('/patients/prenatal/{id}', [PrenatalController::class, 'update']); // Update a specific prenatal visit
