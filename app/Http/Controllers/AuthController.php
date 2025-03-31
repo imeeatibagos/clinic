@@ -94,8 +94,8 @@ class AuthController extends Controller
         'user' => $user,
         'token' => $token, // Include the token in the JSON response
         'token_type' => 'bearer',
-        'expires_in' => now()->addDays(7)->diffInSeconds(now()), // Token expiration time in seconds
+        'expires_in' => now()->addHours(2)->diffInSeconds(now()), // Token expiration time in seconds
     ])
-    ->cookie('token', $token, auth()->factory()->getTTL() * 60, null, null, true, true); // Optional: Set the token as a cookie
+    ->cookie('token', $token, auth()->factory()->getTTL() * 120, null, null, true, true); // Optional: Set the token as a cookie
 }
 }
