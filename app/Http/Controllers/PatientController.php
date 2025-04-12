@@ -12,6 +12,7 @@ use App\Models\ImmunizationRecord;
 use App\Models\Spouse;
 use App\Models\HealthSurvey;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Auth;
 
 
 class PatientController extends Controller
@@ -58,6 +59,9 @@ class PatientController extends Controller
         $validatedData['age'] = $birthdate->age;
     }
 
+    $validatedData['added_by_id'] = auth()->id(); // Sets the creator's user ID
+    $validatedData['added_by_role'] = auth()->user()->role; // Sets creator's role
+    
     // Create the patient
     $patient = Patient::create($validatedData);
 
@@ -105,7 +109,7 @@ class PatientController extends Controller
         ];
     
         $qrCode = QrCode::format('png')
-            ->size(150)
+            ->size(450)
             ->generate(json_encode($qrData));
     
         return response($qrCode)->header('Content-Type', 'image/png');
@@ -129,6 +133,7 @@ class PatientController extends Controller
             'suffix' => 'nullable|string|max:10',
             'sex' => 'required|in:male,female',
             'birthdate' => 'required|date',
+            'age' => 'nullable|integer',
             'placeofbirth' => 'required|string|max:255',
             'civilstatus' => 'required|string|max:50',
             'contactNumber' => 'required|string|max:15',
@@ -192,4 +197,63 @@ class PatientController extends Controller
         // Return the results
         return response()->json($patients);
     }
+
+    public function verifyPatientAccess($pID)
+{
+    $user = Auth::user();
+    $patient = Patient::findOrFail($pID);
+
+    // Default permissions
+    $canAccess = false;
+    $canEdit = false;
+
+    // Rule 1: Creator always has full access
+    if ($user->id === $patient->added_by_id) {
+        $canAccess = true;
+        $canEdit = true;
+    }
+    // Rule 2: Nurse scanning BHW-added patient
+    elseif ($user->role === 'NURSE' && $patient->added_by_role === 'BHW') {
+        $canAccess = true;
+        $canEdit = true;
+    }
+    // Rule 3: BHW scanning Nurse-added patient
+    elseif ($user->role === 'BHW' && $patient->added_by_role === 'NURSE') {
+        $canAccess = true;
+        $canEdit = false; // BHWs get view-only for nurse-added patients
+    }
+    // Rule 4: Same-role access (view only)
+    elseif ($user->role === $patient->added_by_role) {
+        $canAccess = true;
+        $canEdit = true; // Change to false if same-role should be view-only
+    }
+
+    if (!$canAccess) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Unauthorized access to this patient record',
+            'debug_info' => [
+                'your_role' => $user->role,
+                'patient_creator_role' => $patient->added_by_role,
+                'expected_access' => 'You can only scan patients you created or those created by '. 
+                    ($user->role === 'NURSE' ? 'BHWs' : 'Nurses')
+            ]
+        ], 403);
+    }
+
+    return response()->json([
+        'success' => true,
+        'patient' => $patient->makeHidden(['sensitive_fields']),
+        'permissions' => [
+            'view' => true,
+            'edit' => $canEdit,
+            'delete' => false
+        ],
+        'access_info' => [
+            'created_by' => $patient->added_by_role,
+            'scanned_by' => $user->role,
+            'is_owner' => $user->id === $patient->added_by_id
+        ]
+    ]);
+}
 }

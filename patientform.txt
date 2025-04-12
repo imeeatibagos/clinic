@@ -1,0 +1,699 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { useParams } from 'react-router-dom';
+import axios from 'axios';
+import { Container, Card, Button, Table, Spinner, Tabs, Tab, Badge, Alert } from 'react-bootstrap';
+import './PatientMedicalForm.css';
+
+const PatientMedicalForm = () => {
+  const { pID } = useParams();
+  const [patient, setPatient] = useState(null);
+  const [spouse, setSpouse] = useState(null);
+  const [healthSurveys, setHealthSurveys] = useState([]);
+  const [vitalSigns, setVitalSigns] = useState(null);
+  const [history, setHistory] = useState(null);
+  const [pregnancyHistory, setPregnancyHistory] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [activeTab, setActiveTab] = useState('patient');
+  const printRef = useRef();
+  
+
+  useEffect(() => {
+    const fetchAllData = async () => {
+      try {
+        setLoading(true);
+        const token = localStorage.getItem('token');
+        
+        // First fetch patient data
+        const patientResponse = await axios.get(`http://127.0.0.1:8000/api/nurse/patients/${pID}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        setPatient(patientResponse.data);
+
+        // Fetch all related data in parallel
+        const [
+          spouseResponse,
+          healthSurveysResponse,
+          historyResponse,
+          pregnancyResponse
+        ] = await Promise.all([
+          axios.get(`http://127.0.0.1:8000/api/nurse/patients/spouse/${pID}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          }).catch(() => null),
+          
+          axios.get(`http://127.0.0.1:8000/api/nurse/patients/${pID}/health-surveys`, {
+            headers: { Authorization: `Bearer ${token}` },
+          }).catch(() => null),
+          
+          axios.get(`http://127.0.0.1:8000/api/nurse/patient-history/${pID}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          }).catch(() => null),
+          
+          axios.get(`http://127.0.0.1:8000/api/nurse/patients/pregnancy-history/${pID}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          }).catch(() => null)
+        ]);
+
+        // Process spouse data
+        if (spouseResponse?.data) {
+          setSpouse(spouseResponse.data);
+        }
+
+        // Process health surveys and vital signs
+        if (healthSurveysResponse?.data?.length > 0) {
+          setHealthSurveys(healthSurveysResponse.data);
+          const latestSurveyId = healthSurveysResponse.data[0].hsID;
+          try {
+            const vitalSignsResponse = await axios.get(
+              `http://127.0.0.1:8000/api/nurse/patients/${pID}/health-surveys/${latestSurveyId}`,
+              { headers: { Authorization: `Bearer ${token}` } }
+            );
+            setVitalSigns(vitalSignsResponse.data);
+          } catch (error) {
+            console.error('Error fetching vital signs:', error);
+          }
+        }
+
+        // Process patient history
+        if (historyResponse?.data) {
+          setHistory(historyResponse.data);
+        }
+
+        // Process pregnancy history
+        if (pregnancyResponse?.data) {
+          setPregnancyHistory(pregnancyResponse.data);
+        }
+
+      } catch (error) {
+        console.error('Error fetching data:', error);
+        setError(error.response?.data?.message || 'Failed to load patient data');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchAllData();
+  }, [pID]);
+
+  const handlePrint = () => {
+    const printWindow = window.open('', '', 'width=800,height=600');
+    printWindow.document.write(`
+      <html>
+        <head>
+          <title>Patient Record - ${patient?.lastname}, ${patient?.firstname}</title>
+          <style>
+            body { font-family: Arial, sans-serif; margin: 1cm; }
+            .print-header { text-align: center; margin-bottom: 20px; }
+            .print-section { margin-bottom: 25px; page-break-inside: avoid; }
+            table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+            th { background-color: #f2f2f2; }
+            h2 { color: #2c3e50; }
+            h4 { color: #3498db; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+            .no-print { display: none; }
+          </style>
+        </head>
+        <body>
+          <div class="print-header">
+            <h2>INDIVIDUAL TREATMENT RECORD (ITR)</h2>
+            <p>Republic of the Philippines · Department of Health</p>
+          </div>
+          
+          <div class="print-section">
+            <h4>PATIENT INFORMATION</h4>
+            <table>
+              <tbody>
+                <tr>
+                  <td><strong>Name:</strong></td>
+                  <td>${patient?.lastname}, ${patient?.firstname} ${patient?.middlename}</td>
+                  <td><strong>Date of Birth:</strong></td>
+                  <td>${patient?.birthdate || 'N/A'}</td>
+                </tr>
+
+                <tr>
+                      <td><strong>Address:</strong></td>
+                      <td>${patient?.address || 'N/A'}</td>
+                     
+                      <td><strong>Place Birth:</strong></td>
+                    <td>${patient?.placeofbirth || 'N/A'}</td>
+                    </tr>
+                    <tr>
+                    <td><strong>Contact:</strong></td>
+                    <td>${patient?.contactNumber || 'N/A'}</td>
+                    <td><strong>Gender:</strong></td>
+                    <td>${patient?.sex || 'N/A'}</td>
+                  </tr>
+                    <tr>
+                    <td><strong>Family Position:</strong></td>
+                    <td>${patient?.Family_Position || 'N/A'}</td>
+                     
+                      <td><strong>Civil Status:</strong></td>
+                      <td>${patient?.civilstatus || 'N/A'}</td>
+                      
+                    </tr>
+
+                <tr><section className="mt-4">
+                <h4 className="section-title">Educational Information</h4>
+                <Table borderless>
+                  <tbody>
+                    <tr>
+                      <td><strong>Educational Attainment:</strong></td>
+                      <td>${patient?.educational_attainment || 'Not specified'}</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Employment Status:</strong></td>
+                      <td>${patient?.employment_status || 'Not specified'}</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Occupation:</strong></td>
+                      <td>${patient?.occupation || 'None reported'}</td>
+                    </tr>
+                    <tr>
+                      <td><strong>PHIC Membership:</strong></td>
+                      <td>${patient?.PHIC_membership || 'None reported'}</td>
+                    </tr>
+                  
+                  </tbody>
+                </Table>
+              </section>
+
+                <!-- Include all other patient fields similarly -->
+              </tbody>
+            </table>
+          </div>
+          
+          ${spouse ? `
+          <div class="print-section">
+            <h4>SPOUSE INFORMATION</h4>
+            <table>
+              <tbody>
+                <tr>
+                  <td><strong>Name:</strong></td>
+                  <td>${spouse.lastname}, ${spouse.firstname} ${spouse.middlename} ${spouse.suffix || ''}</td>
+                </tr>
+
+                 <tr>
+                        <td><strong>Birthdate:</strong></td>
+                        <td>${spouse.birthdate || 'N/A'}</td>
+                      </tr>
+                      
+                      <tr>
+                        <td><strong>Occupation:</strong></td>
+                        <td>${spouse.occupation || 'N/A'}</td>
+                      </tr>
+                <!-- Include other spouse fields -->
+              </tbody>
+            </table>
+          </div>
+          ` : ''}
+          
+          ${vitalSigns ? `
+          <div class="print-section">
+            <h4>HEALTH SURVEY</h4>
+            <table>
+              <thead>
+                <tr>
+                  <th>Parameter</th>
+                  <th>Value</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Survey Date</strong></td>
+                  <td>${vitalSigns.survey_date || 'N/A'}</td>
+                </tr>
+                 <tr>
+                        <td><strong>Blood Pressure</strong></td>
+                        <td>${vitalSigns.BP || 'N/A'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Temperature</strong></td>
+                        <td>${vitalSigns.TEMP || 'N/A'} °C</td>
+                      </tr>
+                      <tr>
+                        <td><strong>FBS</strong></td>
+                        <td>${vitalSigns.FBS || 'N/A'} bpm</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Respiratory Rate</strong></td>
+                        <td>${vitalSigns.RR || 'N/A'} breaths/min</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Weight</strong></td>
+                        <td>${vitalSigns.WT || 'N/A'} kg</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Height</strong></td>
+                        <td>${vitalSigns.HT || 'N/A'} cm</td>
+                      </tr>
+                      <tr>
+                        <td><strong>BMI</strong></td>
+                        <td>${vitalSigns.BMI || 'N/A'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Waist Line</strong></td>
+                        <td>${vitalSigns.WAIST || 'No additional notes'}</td>
+                      </tr>
+                <!-- Include other health survey fields -->
+              </tbody>
+            </table>
+          </div>
+          ` : ''}
+          
+          ${history ? `
+          <div class="print-section">
+            <h4>PATIENT HISTORY</h4>
+            <table>
+              <tbody>
+                <tr>
+                  <td><strong>Hypertension (HPN):</strong></td>
+                  <td>${history.HPN || 'None reported'}</td>
+                </tr>
+                  <tr>
+                        <td><strong>Hypertension (HPN):</strong></td>
+                        <td>${history.HPN || 'None reported'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Diabetes Mellitus (DM):</strong></td>
+                        <td>${history.DM || 'None reported'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Previous Illnesses:</strong></td>
+                        <td>${history.pastIllnesses || 'None reported'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Hospitalizations:</strong></td>
+                        <td>${history.previous_hospitalization || 'None reported'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Previous Surgeries:</strong></td>
+                        <td>${history.previous_surgeries || 'None reported'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Known Allergies:</strong></td>
+                        <td>${history.known_allergies || 'None reported'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Smoking:</strong></td>
+                        <td>${history.personal_smoking || 'None reported'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Stick per day:</strong></td>
+                        <td>${history.personal_stickperday || 'None reported'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Drinking:</strong></td>
+                        <td>${history.personal_drinking || 'None reported'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Bottles per day:</strong></td>
+                        <td>${history.personal_bottleperday || 'None reported'}</td>
+                      </tr>
+                     
+                      <tr>
+                        <td><strong>Substance use:</strong></td>
+                        <td>${history.personal_substanceAbuse || 'None reported'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Family Medical History (DM):</strong></td>
+                        <td>${history.fam_DM || 'None reported'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Family Medical History (HPN):</strong></td>
+                        <td>${history.fam_HPN || 'None reported'}</td>
+                      </tr>
+                      
+                      <tr>
+                        <td><strong>Family Medical History (Cardiac Disease):</strong></td>
+                        <td>${history.fam_Cardiac_Dse || 'None reported'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Others:</strong></td>
+                        <td>${history.fam_Others || 'None reported'}</td>
+                      </tr>
+                      
+                      <tr>
+                        <td><strong>Last Updated:</strong></td>
+                        <td>${history.updated_at || 'N/A'}</td>
+                      </tr>
+                
+                <!-- Include other history fields -->
+              </tbody>
+            </table>
+          </div>
+          ` : ''}
+          
+          ${pregnancyHistory ? `
+          <div class="print-section">
+            <h4>PREGNANCY HISTORY</h4>
+            <table>
+              <thead>
+                <tr>
+                  <th>Parameter</th>
+                  <th>Value</th>
+                </tr>
+
+              
+              </thead>
+              <tbody>
+                ${Object.entries(pregnancyHistory).map(([key, value]) => `
+                  <tr>
+                    <td><strong>${key.replace(/_/g, ' ')}</strong></td>
+                    <td>${value || 'N/A'}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          ` : ''}
+          
+          <script>
+            setTimeout(() => {
+              window.print();
+              window.close();
+            }, 200);
+          </script>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+  };
+
+  if (loading) {
+    return (
+      <Container className="d-flex justify-content-center align-items-center" style={{ height: '100vh' }}>
+        <Spinner animation="border" role="status">
+          <span className="visually-hidden">Loading...</span>
+        </Spinner>
+      </Container>
+    );
+  }
+
+  if (error) {
+    return (
+      <Container className="mt-4">
+        <Alert variant="danger">{error}</Alert>
+        <Button variant="secondary" onClick={() => window.history.back()}>
+          Back to List
+        </Button>
+      </Container>
+    );
+  }
+
+  if (!patient) return <div>No patient data found.</div>;
+
+  return (
+    <Container className="medical-form-container">
+      <Card className="medical-form-card">
+        <Card.Header className="text-center bg-light">
+          <h2>INDIVIDUAL TREATMENT RECORD (ITR)</h2>
+          <p className="mb-0">Republic of the Philippines · Department of Health</p>
+        </Card.Header>
+
+        <Card.Body>
+          <Tabs activeKey={activeTab} onSelect={(k) => setActiveTab(k)} className="mb-4">
+            <Tab eventKey="patient" title="Patient Info">
+              {/* Patient Information Tab */}
+              <section className="mt-3">
+                <h4 className="section-title">PATIENT INFORMATION</h4>
+                <Table borderless className="patient-details">
+                  <tbody>
+                    <tr>
+                    <td><strong>Name:</strong></td>
+                      <td>
+                        {patient.lastname}, {patient.firstname} {patient.middlename}
+                      </td>
+                      <td><strong>Date of Birth:</strong></td>
+                      <td>{patient.birthdate || 'N/A'}</td>
+                    </tr>
+                   
+                    <tr>
+                      <td><strong>Address:</strong></td>
+                      <td>{patient.address || 'N/A'}</td>
+                     
+                      <td><strong>Place Birth:</strong></td>
+                    <td>{patient.placeofbirth || 'N/A'}</td>
+                    </tr>
+                    <tr>
+                    <td><strong>Contact:</strong></td>
+                    <td>{patient.contactNumber || 'N/A'}</td>
+                    <td><strong>Gender:</strong></td>
+                    <td>{patient.sex || 'N/A'}</td>
+                  </tr>
+                    <tr>
+                    <td><strong>Family Position:</strong></td>
+                    <td>{patient.Family_Position || 'N/A'}</td>
+                     
+                      <td><strong>Civil Status:</strong></td>
+                      <td>{patient.civilstatus || 'N/A'}</td>
+                      
+                    </tr>
+                  </tbody>
+                </Table>
+              </section>
+
+              <section className="mt-4">
+                <h4 className="section-title">Educational Information</h4>
+                <Table borderless>
+                  <tbody>
+                    <tr>
+                      <td><strong>Educational Attainment:</strong></td>
+                      <td>{patient.educational_attainment || 'Not specified'}</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Employment Status:</strong></td>
+                      <td>{patient.employment_status || 'Not specified'}</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Occupation:</strong></td>
+                      <td>{patient.occupation || 'None reported'}</td>
+                    </tr>
+                    <tr>
+                      <td><strong>PHIC Membership:</strong></td>
+                      <td>{patient.PHIC_membership || 'None reported'}</td>
+                    </tr>
+                  
+                  </tbody>
+                </Table>
+              </section>
+            </Tab>
+
+            <Tab eventKey="spouse" title="Spouse">
+              {spouse ? (
+                <section className="mt-3">
+                  <h4 className="section-title">SPOUSE INFORMATION</h4>
+                  <Table borderless>
+                    <tbody>
+                      <tr>
+                        <td><strong>Name:</strong></td>
+                        <td>{spouse.lastname}, {spouse.firstname} {spouse.middlename} { spouse.suffix}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Birthdate:</strong></td>
+                        <td>{spouse.birthdate || 'N/A'}</td>
+                      </tr>
+                      
+                      <tr>
+                        <td><strong>Occupation:</strong></td>
+                        <td>{spouse.occupation || 'N/A'}</td>
+                      </tr>
+                    </tbody>
+                  </Table>
+                </section>
+              ) : (
+                <div className="text-center mt-3">
+                  <Badge bg="secondary">No spouse information available</Badge>
+                </div>
+              )}
+            </Tab>
+
+            <Tab eventKey="survey" title="Health Survey" disabled={!healthSurveys.length}>
+              {vitalSigns ? (
+                <section className="mt-3">
+                  <h4 className="section-title">LATEST HEALTH SURVEY</h4>
+                  <Table bordered>
+                    <thead>
+                      <tr>
+                        <th>Parameter</th>
+                        <th>Value</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      
+                      <tr>
+                        <td><strong>Survey Date</strong></td>
+                        <td>{vitalSigns.survey_date || 'N/A'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Blood Pressure</strong></td>
+                        <td>{vitalSigns.BP || 'N/A'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Temperature</strong></td>
+                        <td>{vitalSigns.TEMP || 'N/A'} °C</td>
+                      </tr>
+                      <tr>
+                        <td><strong>FBS</strong></td>
+                        <td>{vitalSigns.FBS || 'N/A'} bpm</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Respiratory Rate</strong></td>
+                        <td>{vitalSigns.RR || 'N/A'} breaths/min</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Weight</strong></td>
+                        <td>{vitalSigns.WT || 'N/A'} kg</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Height</strong></td>
+                        <td>{vitalSigns.HT || 'N/A'} cm</td>
+                      </tr>
+                      <tr>
+                        <td><strong>BMI</strong></td>
+                        <td>{vitalSigns.BMI || 'N/A'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Waist Line</strong></td>
+                        <td>{vitalSigns.WAIST || 'No additional notes'}</td>
+                      </tr>
+                    </tbody>
+                  </Table>
+                </section>
+              ) : healthSurveys.length ? (
+                <div className="text-center mt-3">
+                  <Badge bg="warning">Survey data exists but couldn't load details</Badge>
+                </div>
+              ) : (
+                <div className="text-center mt-3">
+                  <Badge bg="secondary">No health surveys available</Badge>
+                </div>
+              )}
+            </Tab>
+
+            <Tab eventKey="history" title="Patient History" disabled={!history}>
+              {history ? (
+                <section className="mt-3">
+                  <h4 className="section-title">PATIENT HISTORY</h4>
+                  <Table borderless>
+                  <tbody>
+                    <tr>
+                        <td><strong>Hypertension (HPN):</strong></td>
+                        <td>{history.HPN || 'None reported'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Diabetes Mellitus (DM):</strong></td>
+                        <td>{history.DM || 'None reported'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Previous Illnesses:</strong></td>
+                        <td>{history.pastIllnesses || 'None reported'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Hospitalizations:</strong></td>
+                        <td>{history.previous_hospitalization || 'None reported'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Previous Surgeries:</strong></td>
+                        <td>{history.previous_surgeries || 'None reported'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Known Allergies:</strong></td>
+                        <td>{history.known_allergies || 'None reported'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Smoking:</strong></td>
+                        <td>{history.personal_smoking || 'None reported'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Stick per day:</strong></td>
+                        <td>{history.personal_stickperday || 'None reported'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Drinking:</strong></td>
+                        <td>{history.personal_drinking || 'None reported'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Bottles per day:</strong></td>
+                        <td>{history.personal_bottleperday || 'None reported'}</td>
+                      </tr>
+                     
+                      <tr>
+                        <td><strong>Substance use:</strong></td>
+                        <td>{history.personal_substanceAbuse || 'None reported'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Family Medical History (DM):</strong></td>
+                        <td>{history.fam_DM || 'None reported'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Family Medical History (HPN):</strong></td>
+                        <td>{history.fam_HPN || 'None reported'}</td>
+                      </tr>
+                      
+                      <tr>
+                        <td><strong>Family Medical History (Cardiac Disease):</strong></td>
+                        <td>{history.fam_Cardiac_Dse || 'None reported'}</td>
+                      </tr>
+                      <tr>
+                        <td><strong>Others:</strong></td>
+                        <td>{history.fam_Others || 'None reported'}</td>
+                      </tr>
+                      
+                      <tr>
+                        <td><strong>Last Updated:</strong></td>
+                        <td>{history.updated_at || 'N/A'}</td>
+                      </tr>
+                    </tbody>
+                  </Table>
+                </section>
+              ) : (
+                <div className="text-center mt-3">
+                  <Badge bg="secondary">No history available</Badge>
+                </div>
+              )}
+            </Tab>
+            {pregnancyHistory && (
+              <Tab eventKey="pregnancy" title="Pregnancy History">
+                <section className="mt-3">
+                  <h4 className="section-title">PREGNANCY HISTORY</h4>
+                  <Table bordered>
+                    <thead>
+                      <tr>
+                        <th>Parameter</th>
+                        <th>Value</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Object.entries(pregnancyHistory)
+                        .filter(([key]) => !['pID', 'pregID'].includes(key)) // Filter out unwanted fields
+                        .map(([key, value]) => (
+                          <tr key={key}>
+                            <td><strong>{key.replace(/_/g, ' ')}</strong></td>
+                            <td>{value || 'N/A'}</td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </Table>
+                </section>
+              </Tab>
+            )}
+          </Tabs>
+
+         
+            
+            <div className="print-button-container">
+            <Button variant="outline-secondary" onClick={() => window.history.back()}>
+              Back to List
+            </Button>
+            <Button variant="primary" onClick={handlePrint}>
+              Print Record
+            </Button>
+            </div>
+      
+        </Card.Body>
+      </Card>
+    </Container>
+  );
+};
+
+export default PatientMedicalForm;

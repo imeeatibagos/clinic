@@ -96,7 +96,7 @@ class ImmunizationRecordController extends Controller {
     public function update(Request $request, $id) {
         $record = ImmunizationRecord::findOrFail($id);
 
-        $request->validate([
+        $validated = $request->validate([
             'motherName' => 'string',
             'fatherName' => 'string',
             'birthWeight' => 'numeric|min:0',
@@ -105,13 +105,19 @@ class ImmunizationRecordController extends Controller {
             'remarks' => 'nullable|string',
         ]);
 
-        $record->update($request->all());
+        $record->update($validated);
 
         return response()->json([
             'message' => 'Immunization record updated successfully',
             'record' => $record
         ]);
     }
+    public function getLatest($pID)
+{
+    return ImmunizationRecord::where('pID', $pID)
+        ->latest()
+        ->first();
+}
 
     public function destroy($id) {
         $record = ImmunizationRecord::findOrFail($id);

@@ -11,8 +11,8 @@
         "laravel/sanctum": "^3.3",
         "laravel/tinker": "^2.8",
         "simplesoftwareio/simple-qrcode": "~4",
-        "spatie/flysystem-dropbox": "^3.0",
-        "spatie/laravel-backup": "^8.8",
+        "spatie/flysystem-dropbox": "3.0",
+        "spatie/laravel-backup": "8.8",
         "tymon/jwt-auth": "^2.1"
     },
     "require-dev": {

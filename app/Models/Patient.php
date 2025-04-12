@@ -34,7 +34,9 @@ class Patient extends Model
         'employment_status',
         'occupation',
         'PHIC_membership',
-        'Family_Position'
+        'Family_Position',
+        'added_by_id',
+        'added_by_role'
     ];
 
     protected static function boot()
@@ -79,5 +81,22 @@ class Patient extends Model
     public function patientHistory()
     {
         return $this->hasOne(PatientRecord::class, 'pID');
+    }
+
+    public function pregnancyHistory()
+    {
+        return $this->hasMany(PregHistory::class, 'pID', 'pID');
+    }
+
+    // In Patient model
+    public function addedBy()
+    {
+        return $this->belongsTo(User::class, 'added_by_id');
+    }
+
+    // In User model
+    public function addedPatients()
+    {
+        return $this->hasMany(Patient::class, 'added_by_id');
     }
 }

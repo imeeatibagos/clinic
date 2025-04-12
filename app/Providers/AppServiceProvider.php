@@ -28,7 +28,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Storage::extend('dropbox', function (Application $app, array $config) {
             $adapter = new DropboxAdapter(new DropboxClient(
-                $config['authorizationToken']
+                $config['authorization_token']
             ));
 
             return new FilesystemAdapter(

@@ -33,44 +33,80 @@ class AuthController extends Controller
 
     return response()->json([
         'token' => $token,
+        'role' => auth()->user()->role,
         'message' => 'Successfully logged in',
     ]);
 }
-    public function register(Request $request)
-    {
-        // Validate incoming request
-        $validator = Validator::make($request->all(), [
-            'firstname' => 'required|string|max:255',
-            'middlename' => 'nullable|string|max:255',
-            'lastname' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users,email',
-            'birthdate' => 'required|date',
-            'password' => 'required|string|min:6|confirmed',
-        ]);
+public function register(Request $request)
+{
 
-        if ($validator->fails()) {
-            return response()->json($validator->errors(), 422);
-        }
-
-        // Create new user
-        $user = User::create([
-            'firstname' => $request->firstname,
-            'middlename' => $request->middlename,
-            'lastname' => $request->lastname,
-            'email' => $request->email,
-            'birthdate' => $request->birthdate,
-            'password' => Hash::make($request->password), // Hash the password
-        ]);
-
-        // Authenticate the newly created user
-        $token = auth()->login($user);
-
-        // Return the newly created user and the token
-        return response()->json([
-            'user' => $user,
-            'token' => $token
-        ], 201); // 201 indicates resource created
+    if ($request->has('role') && auth()->user()->role !== 'NURSE') {
+        return response()->json(['error' => 'Only nurses can assign roles'], 403);
     }
+
+    $validator = Validator::make($request->all(), [
+        'firstname' => 'required|string|max:255',
+        'middlename' => 'nullable|string|max:255',
+        'lastname' => 'required|string|max:255',
+        'email' => 'required|string|email|max:255|unique:users,email',
+        'birthdate' => 'required|date',
+        'password' => 'required|string|min:6|confirmed',
+        'role' => auth()->user()->role === 'NURSE' ? 'required|in:BHW,NURSE' : 'prohibited',
+    ]);
+
+    if ($validator->fails()) {
+        return response()->json($validator->errors(), 422);
+    }
+
+    $user = User::create([
+        'firstname' => $request->firstname,
+        'middlename' => $request->middlename,
+        'lastname' => $request->lastname,
+        'email' => $request->email,
+        'birthdate' => $request->birthdate,
+        'password' => Hash::make($request->password),
+        'role' => $request->role, // Assign role from request
+    ]);
+
+    $token = auth()->login($user);
+
+    return response()->json([
+        'user' => $user,
+        'token' => $token,
+        'role' => $user->role // Include role in response
+    ], 201);
+}
+
+    // app/Http/Controllers/AuthController.php
+public function registerBHW(Request $request)
+{
+    $validator = Validator::make($request->all(), [
+        'firstname' => 'required|string|max:255',
+        'lastname' => 'required|string|max:255',
+        'email' => 'required|email|unique:users',
+        'birthdate' => 'required|date',
+        'password' => 'required|min:6|confirmed'
+    ]);
+
+    if ($validator->fails()) {
+        return response()->json($validator->errors(), 422);
+    }
+
+    $bhw = User::create([
+        'firstname' => $request->firstname,
+        'lastname' => $request->lastname,
+        'email' => $request->email,
+        'birthdate' => $request->birthdate,
+        'password' => Hash::make($request->password),
+        'role' => 'BHW', // Force BHW role
+        'created_by' => auth()->id() // Track creator
+    ]);
+
+    return response()->json([
+        'message' => 'BHW account created successfully',
+        'user' => $bhw
+    ], 201);
+}
 
     // logout
 

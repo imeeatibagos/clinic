@@ -15,11 +15,27 @@ class PrenatalRecord extends Model
     protected $primaryKey = 'prenatalID';
   
     protected $fillable = [
-        'pID', 'visit_date', 'weight', 'height', 'age_of_gestation', 'blood_pressure',
-        'nutritional_status', 'birth_plan', 'dental_examination', 'laboratory_tests_date',
-        'hemoglobin_count', 'urinalysis', 'complete_blood_count', 'sti_syndromic_approach',
-        'stool_examination', 'acetic_acid_wash', 'tetanus_vaccine_date', 'treatments',
-        'date_returned', 'health_service_provider', 'remarks'
+        'pID', 
+        'visit_date', 
+        'weight', 
+        'height', 
+        'age_of_gestation', 
+        'blood_pressure',
+        'nutritional_status', 
+        'birth_plan', 
+        'dental_examination', 
+        'laboratory_tests_date',
+        'hemoglobin_count', 
+        'urinalysis', 
+        'complete_blood_count', 
+        'sti_syndromic_approach',
+        'stool_examination', 
+        'acetic_acid_wash', 
+        'tetanus_vaccine_date', 
+        'treatments',
+        'date_returned', 
+        'health_service_provider', 
+        'remarks'
     ];
 
     // Relationship with Patient

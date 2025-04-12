@@ -82,6 +82,66 @@ class PrenatalController extends Controller
         ], 201);
     }
 
+    // Add this method to your PrenatalController
+public function addRecordForPatient(Request $request, $pID)
+{
+    // Validate the patient exists
+    $patient = Patient::where('pID', $pID)->first();
+    
+    if (!$patient) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Patient not found'
+        ], 404);
+    }
+
+    // Validate the request data
+    $validatedData = $request->validate([
+            'visit_date' => 'required|date',
+            'weight' => 'required|numeric|min:0',
+            'height' => 'required|numeric|min:0',
+            'age_of_gestation' => 'required|integer|min:0',
+            'blood_pressure' => 'required|string',
+            'nutritional_status' => 'required|in:Normal,Underweight,Overweight',
+            'birth_plan' => 'nullable|string',
+            'dental_examination' => 'nullable|string',
+            'laboratory_tests_date' => 'nullable|date',
+            'hemoglobin_count' => 'nullable|numeric|min:0',
+            'urinalysis' => 'nullable|string',
+            'complete_blood_count' => 'nullable|string',
+            'sti_syndromic_approach' => 'nullable|in:Syphilis,HIV,Hepatitis B',
+            'stool_examination' => 'nullable|string',
+            'acetic_acid_wash' => 'nullable|string',
+            'tetanus_vaccine_date' => 'nullable|date',
+            'treatments' => 'nullable|in:Syphilis,Antiretroviral,Bacteriuria,Anemia',
+            'date_returned' => 'nullable|date',
+            'health_service_provider' => 'nullable|string',
+            'remarks' => 'nullable|string',
+       
+    ]);
+
+    // Add the patient ID to the data
+    $validatedData['pID'] = $pID;
+
+    // Create the record
+    try {
+        $record = PrenatalRecord::create($validatedData);
+        
+        return response()->json([
+            'success' => true,
+            'message' => 'Prenatal record added successfully',
+            'data' => $record
+        ], 201);
+        
+    } catch (\Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Failed to create prenatal record',
+            'error' => $e->getMessage()
+        ], 500);
+    }
+}
+
     // Display the specified prenatal visit
     public function show($pID) {
         // Eager load relationships if needed
@@ -96,34 +156,34 @@ class PrenatalController extends Controller
         
         return response()->json([
             'pID' => $record->pID,
-            'visitDate' => $record->visit_date,
+            'visit_date' => $record->visit_date,
             'weight' => $record->weight,
             'height' => $record->height,
-            'gestationAge' => $record->age_of_gestation,
-            'bloodPressure' => $record->blood_pressure,
-            'nutritionalStatus' => $record->nutritional_status,
-            'birthPlan' => $record->birth_plan,
-            'dentalExam' => $record->dental_examination,
-            'labTestsDate' => $record->laboratory_tests_date,
-            'hemoglobinCount' => $record->hemoglobin_count,
+            'age_of_gestation' => $record->age_of_gestation,
+            'blood_pressure' => $record->blood_pressure,
+            'nutritional_status' => $record->nutritional_status,
+            'birth_plan' => $record->birth_plan, 
+            'dental_examination' => $record->dental_examination,
+            'laboratory_tests_date' => $record->laboratory_tests_date, 
+            'hemoglobin_count' => $record->hemoglobin_count,
             'urinalysis' => $record->urinalysis,
-            'cbc' => $record->complete_blood_count,
-            'stiSyndromic' => $record->sti_syndromic_approach,
-            'stoolExam' => $record->stool_examination,
-            'aceticAcidWash' => $record->acetic_acid_wash,
-            'tetanusVaccineDate' => $record->tetanus_vaccine_date,
+            'complete_blood_count' => $record->complete_blood_count, 
+            'sti_syndromic_approach' => $record->sti_syndromic_approach, //
+            'stool_examination' => $record->stool_examination, //
+            'acetic_acid_wash' => $record->acetic_acid_wash, //
+            'tetanus_vaccine_date' => $record->tetanus_vaccine_date,
             'treatments' => $record->treatments,
-            'dateReturned' => $record->date_returned,
-            'healthProvider' => $record->health_service_provider,
+            'date_returned' => $record->date_returned,
+            'health_service_provider' => $record->health_service_provider,
             'remarks' => $record->remarks,
         ]);
     }
    
-    // Update the specified prenatal visit
-    public function update(Request $request, $id)
+    // utrohon pa ni
+    public function update(Request $request, $pID)
     {
         // Find the prenatal visit
-        $prenatalVisit = PrenatalRecord::find($id);
+        $prenatalVisit = PrenatalRecord::find($pID);
 
         if (!$prenatalVisit) {
             return response()->json(['message' => 'Prenatal visit not found'], 404);
@@ -162,10 +222,19 @@ class PrenatalController extends Controller
             'record' => $prenatalVisit
         ]);
     }
-    // Delete the specified prenatal visit
-    public function destroy($id)
+
+    public function getLatest($pID)
     {
-        $prenatalVisit = PrenatalRecord::find($id);
+        return PrenatalRecord::where('pID', $pID)
+            ->latest()
+            ->first();
+    }
+    
+
+    // Delete the specified prenatal visit
+    public function destroy($pID)
+    {
+        $prenatalVisit = PrenatalRecord::find($pID);
 
         if (!$prenatalVisit) {
             return response()->json(['message' => 'Prenatal visit not found'], 404);

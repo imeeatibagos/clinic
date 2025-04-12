@@ -21,15 +21,15 @@ class PatientHistoryController extends Controller
     }
 
     // Get a single patient record by ID
-    public function show($id)
+    public function show($pID)
     {
-        $record = PatientHistory::find($id);
+        $record = PatientHistory::where('pID', $pID)->first();
         if (!$record) {
             return response()->json(['message' => 'Record not found'], 404);
         }
         return response()->json($record);
     }
-
+   
     // Create a new patient record
     public function store(Request $request)
     {

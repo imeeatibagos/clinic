@@ -58,11 +58,9 @@ return [
 
         'dropbox' => [
             'driver' => 'dropbox',
-            'key' => env('DROPBOX_KEY'),
-            'secret' => env('DROPBOX_SECRET'),
-            'authorizationToken' => env('DROPBOX_TOKEN'),
+            'authorization_token' => env('DROPBOX_TOKEN'), // Must be exactly this
+            'prefix' => '',
         ],
-
     ],
 
     /*
