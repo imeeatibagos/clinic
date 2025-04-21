@@ -15,7 +15,8 @@ class HealthSurvey extends Model
 
     protected $fillable = [
         'pID', // UUID
-        'BP',
+        'systolic',
+        'diastolic',
         'WT',
         'HT',
         'BMI',

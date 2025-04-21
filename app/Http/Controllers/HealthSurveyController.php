@@ -45,7 +45,8 @@ class HealthSurveyController extends Controller
         }
 
         $request->validate([
-            'BP' => 'required|string',
+            'systolic'  => 'required|integer|between:50,300',
+            'diastolic' => 'required|integer|between:30,200',
             'WT' => 'required|numeric',
             'HT' => 'required|numeric',
             'BMI' => 'nullable|numeric',

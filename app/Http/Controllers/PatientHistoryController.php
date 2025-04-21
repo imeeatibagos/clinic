@@ -57,12 +57,13 @@ class PatientHistoryController extends Controller
     }
 
     // Update a patient record
-    public function update(Request $request, $id)
+    public function update(Request $request, $pID)
     {
-        $record = PatientHistory::find($id);
+        $record = PatientHistory::where('pID', $pID)->first();
         if (!$record) {
             return response()->json(['message' => 'Record not found'], 404);
         }
+        
 
         $request->validate([
             'HPN' => 'boolean',

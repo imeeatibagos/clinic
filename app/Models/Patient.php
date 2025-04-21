@@ -10,6 +10,7 @@ use App\Models\Spouse;
 use App\Models\PatientVaccine;
 use Carbon\Carbon;
 
+
 class Patient extends Model
 {
     use HasFactory;
@@ -48,6 +49,22 @@ class Patient extends Model
             if (empty($model->pID)) {
                 $uuid = Str::uuid()->toString();
                 $model->pID = 'PX-' . substr($uuid, 0, 8); // first 8 characters
+            }
+        });
+
+        static::creating(function ($patient) {
+            $birthdate = $patient->birthdate instanceof Carbon 
+                ? $patient->birthdate->format('Y-m-d')
+                : Carbon::parse($patient->birthdate)->format('Y-m-d');
+    
+            $exists = Patient::whereRaw('LOWER(firstname) = ?', [strtolower($patient->firstname)])
+                ->whereRaw('LOWER(middlename) = ?', [strtolower($patient->middlename ?? '')])
+                ->whereRaw('LOWER(lastname) = ?', [strtolower($patient->lastname)])
+                ->whereDate('birthdate', $birthdate)
+                ->exists();
+    
+            if ($exists) {
+                throw new \Exception('Duplicate patient record: Same firstname, middlename, lastname and birthdate combination exists');
             }
         });
     }

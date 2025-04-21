@@ -13,6 +13,12 @@ class PrenatalRecord extends Model
 
     protected $table = 'prenatal_record';
     protected $primaryKey = 'prenatalID';
+
+    protected $casts = [
+        'risk_assessment' => 'array',
+        'ai_recommendations' => 'array',
+        'key_findings' => 'array'
+    ];
   
     protected $fillable = [
         'pID', 
@@ -35,7 +41,12 @@ class PrenatalRecord extends Model
         'treatments',
         'date_returned', 
         'health_service_provider', 
-        'remarks'
+        'remarks',
+        'risk_assessment',
+        'ai_recommendations',
+        'urgency_level',
+        'clinical_insights',
+        'key_findings',
     ];
 
     // Relationship with Patient

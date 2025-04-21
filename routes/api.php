@@ -97,7 +97,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/patient-history', [PatientHistoryController::class, 'store'])->middleware('auth:sanctum');
 
     // Update a patient record
-    Route::put('/patient-history/{id}', [PatientHistoryController::class, 'update']);
+    Route::put('/patient-history/{pID}', [PatientHistoryController::class, 'update']);
 
     // Delete a patient record
     Route::delete('/patient-history/{id}', [PatientHistoryController::class, 'destroy']);
@@ -107,10 +107,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/patients/prenatal/count', [PrenatalController::class, 'count']);
     Route::get('/patients/prenatal/view/{pID}', [PrenatalController::class, 'show']); // Get a specific prenatal visit
     Route::post('/patients/prenatal/add-record', [PrenatalController::class, 'store']); // Create a new prenatal visit
-    Route::post('patients/true/prenatal/add-record/{pID}', [PrenatalController::class, 'addRecordForPatient']);
+    Route::post('/patients/true/prenatal/add-record/{pID}', [PrenatalController::class, 'addRecordForPatient']);
     Route::put('/patients/prenatal/{pID}', [PrenatalController::class, 'update']); // changed to use pID
     Route::delete('/patients/prenatal/delete/{pID}', [PrenatalController::class, 'destroy']); // changed to use pID
     Route::get('/prenatal/latest/{pID}', [PrenatalController::class, 'getLatest']);
+    Route::get('/prenatal/analysis/{pID}', [PrenatalController::class, 'getAnalysis']); // Get AI analysis for a prenatal visit
 
     Route::get('/patients/{pID}/health-surveys', [HealthSurveyController::class, 'index']); // Get all health surveys for a patient
     Route::get('/patients/{pID}/health-surveys/{hsID}', [HealthSurveyController::class, 'show']); // Get a specific health survey
@@ -188,7 +189,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/patient-history', [PatientHistoryController::class, 'store'])->middleware('auth:sanctum');
 
         // Update a patient record
-        Route::put('/patient-history/{id}', [PatientHistoryController::class, 'update']);
+        Route::put('/patient-history/{pID}', [PatientHistoryController::class, 'update']);
 
         // Delete a patient record
         Route::delete('/patient-history/{id}', [PatientHistoryController::class, 'destroy']);
@@ -208,3 +209,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
     
   
+Route::get('/list-models', function() {
+    $response = Http::withHeaders([
+        'Authorization' => 'Bearer ' . env('OPENROUTER_API_KEY')
+    ])->get('https://openrouter.ai/api/v1/models');
+    
+    return $response->json();
+});

@@ -10,6 +10,7 @@ use Illuminate\Filesystem\FilesystemAdapter;
 use League\Flysystem\Filesystem;
 use Spatie\Dropbox\Client as DropboxClient;
 use Spatie\FlysystemDropbox\DropboxAdapter;
+use App\Services\AiAnalysisService;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -18,7 +19,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(AiAnalysisService::class, function ($app) {
+            return new AiAnalysisService();
+        });
     }
 
     /**
@@ -38,4 +41,6 @@ class AppServiceProvider extends ServiceProvider
             );
         });
     }
+
+    
 }

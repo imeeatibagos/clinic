@@ -13,6 +13,10 @@ use App\Models\Spouse;
 use App\Models\HealthSurvey;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
+
+
 
 
 class PatientController extends Controller
@@ -31,47 +35,84 @@ class PatientController extends Controller
 
     // add og validation for duplicate patient
     
-    public function store(Request $request)
-{
-    // Validate the request
-    $validatedData = $request->validate([
-        'firstname' => 'required|string|max:50',
-        'middlename' => 'nullable|string|max:50',
-        'lastname' => 'required|string|max:50',
-        'suffix' => 'nullable|string|max:10',
-        'sex' => 'required|in:male,female',
-        'birthdate' => 'required|date',
-        'age' => 'nullable|integer', 
-        'placeofbirth' => 'required|string|max:100',
-        'civilstatus' => 'required|in:Single,Married,Divorced',
-        'contactNumber' => 'required|string|max:20',
-        'address' => 'required|string|max:255',
-        'educational_attainment' => 'required|string|max:100',
-        'employment_status' => 'required|string|max:50',
-        'occupation' => 'required|string|max:50',
-        'PHIC_membership' => 'required|in:NHTS,LGU,4Ps',
-        'Family_Position' => 'required|in:Father,Mother,Son,Daughter,Others',
-    ]);
 
-    // Calculate age based on birthdate if not provided
-    if (empty($validatedData['age'])) {
-        $birthdate = Carbon::parse($validatedData['birthdate']);
-        $validatedData['age'] = $birthdate->age;
+    
+    public function store(Request $request)
+    {
+        // Validate the request
+        $validatedData = $request->validate([
+            'firstname' => 'required|string|max:50',
+            'middlename' => 'nullable|string|max:50',
+            'lastname' => 'required|string|max:50',
+            'suffix' => 'nullable|string|max:10',
+            'sex' => 'required|in:male,female',
+            'birthdate' => 'required|date',
+            'age' => 'nullable|integer',
+            'placeofbirth' => 'required|string|max:100',
+            'civilstatus' => 'required|in:Single,Married,Divorced,Live-in', //add Live-in
+            'contactNumber' => 'nullable|string|max:20',
+            'address' => 'required|string|max:255',
+            'educational_attainment' => 'nullable|string|max:100',
+            'employment_status' => 'nullable|string|max:50',
+            'occupation' => 'nullable|string|max:50',
+            'PHIC_membership' => 'nullable|in:NHTS,LGU,4Ps',
+            'Family_Position' => 'nullable|in:Father,Mother,Son,Daughter,Others',
+        ]);
+    
+        // Convert birthdate to standard format
+        $birthdate = Carbon::parse($validatedData['birthdate'])->format('Y-m-d');
+    
+        // Check for duplicate patient (firstname + middlename + lastname + birthdate)
+        $existingPatient = Patient::whereRaw('LOWER(firstname) = ?', [strtolower($validatedData['firstname'])])
+            ->whereRaw('LOWER(middlename) = ?', [strtolower($validatedData['middlename'] ?? '')])
+            ->whereRaw('LOWER(lastname) = ?', [strtolower($validatedData['lastname'])])
+            ->whereDate('birthdate', $birthdate)
+            ->first();
+    
+        if ($existingPatient) {
+            return response()->json([
+                'message' => 'Patient already exists in the system',
+                'existing_patient' => $existingPatient
+            ], 409);
+        }
+    
+        // Calculate age if not provided
+        if (empty($validatedData['age'])) {
+            $validatedData['age'] = Carbon::parse($validatedData['birthdate'])->age;
+        }
+    
+        // Add creator information
+        $validatedData['added_by_id'] = auth()->id();
+        $validatedData['added_by_role'] = auth()->user()->role;
+    
+        // Start database transaction
+        DB::beginTransaction();
+    
+        try {
+            // Create the patient
+            $patient = Patient::create($validatedData);
+    
+            // Commit transaction
+            DB::commit();
+    
+            // Return success response
+            return response()->json([
+                'message' => 'Patient added successfully!',
+                'pID' => $patient->pID,
+                'patient' => $patient
+            ], 201);
+    
+        } catch (\Exception $e) {
+            // Rollback transaction on error
+            DB::rollBack();
+    
+            return response()->json([
+                'message' => 'Error creating patient',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
-    $validatedData['added_by_id'] = auth()->id(); // Sets the creator's user ID
-    $validatedData['added_by_role'] = auth()->user()->role; // Sets creator's role
-    
-    // Create the patient
-    $patient = Patient::create($validatedData);
-
-    // Return the response
-    return response()->json([
-        'message' => 'Patient added successfully!',
-        'pID' => $patient->pID,
-        'patient' => $patient
-    ], 201);
-}
     public function show($pID)
     {
         // Retrieve the patient with the provided ID and eager load the spouse relationship
@@ -103,7 +144,7 @@ class PatientController extends Controller
             'services' => [
                 'prenatal' => $hasPrenatal,
                 'immunization' => $hasImmunization
-                // Add other services as needed
+                
             ],
             'last_updated' => now()->toDateTimeString()
         ];

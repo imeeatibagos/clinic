@@ -40,9 +40,7 @@ class AuthController extends Controller
 public function register(Request $request)
 {
 
-    if ($request->has('role') && auth()->user()->role !== 'NURSE') {
-        return response()->json(['error' => 'Only nurses can assign roles'], 403);
-    }
+    
 
     $validator = Validator::make($request->all(), [
         'firstname' => 'required|string|max:255',
@@ -51,7 +49,7 @@ public function register(Request $request)
         'email' => 'required|string|email|max:255|unique:users,email',
         'birthdate' => 'required|date',
         'password' => 'required|string|min:6|confirmed',
-        'role' => auth()->user()->role === 'NURSE' ? 'required|in:BHW,NURSE' : 'prohibited',
+        
     ]);
 
     if ($validator->fails()) {
@@ -65,7 +63,7 @@ public function register(Request $request)
         'email' => $request->email,
         'birthdate' => $request->birthdate,
         'password' => Hash::make($request->password),
-        'role' => $request->role, // Assign role from request
+        'role' => 'NURSE', // Assign role from request
     ]);
 
     $token = auth()->login($user);
